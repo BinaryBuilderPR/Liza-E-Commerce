@@ -1,3 +1,12 @@
+server:
+  port: 8084
+  error:
+    include-message: always
+
 spring:
   application:
     name: inventory-service
+
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/inventory_db

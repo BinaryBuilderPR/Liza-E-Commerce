@@ -31,7 +31,6 @@ public class ProductService {
 
         existing.setName(updatedProduct.getName());
         existing.setPrice(updatedProduct.getPrice());
-        existing.setStock(updatedProduct.getStock());
 
         return repository.save(existing);
     }

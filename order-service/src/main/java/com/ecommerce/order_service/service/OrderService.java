@@ -3,6 +3,7 @@ package com.ecommerce.order_service.service;
 
 import com.ecommerce.order_service.client.ProductClient;
 import com.ecommerce.order_service.client.CustomerClient;
+import com.ecommerce.order_service.client.InventoryClient;
 import com.ecommerce.order_service.dto.CustomerResponse;
 import com.ecommerce.order_service.dto.OrderRequest;
 import com.ecommerce.order_service.dto.ProductResponse;
@@ -21,19 +22,12 @@ public class OrderService {
     private final OrderRepository repository;
     private final ProductClient productClient;
     private final CustomerClient customerClient;
+    private final InventoryClient inventoryClient;
 
     public Order placeOrder(OrderRequest request) {
 
         // 🔥 STEP 1: Validate customer
-        CustomerResponse customer;
-        try {
-            customer = customerClient.getCustomer(request.getCustomerId());
-        } catch (Exception e) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Invalid customer ID"
-            );
-        }
+        CustomerResponse customer = customerClient.getCustomer(request.getCustomerId());
 
         if (customer == null) {
             throw new ResponseStatusException(
@@ -47,25 +41,35 @@ public class OrderService {
 
         for (OrderItem item : request.getItems()) {
 
-            ProductResponse product;
-            try {
-                product = productClient.getProduct(item.getProductId());
-            } catch (Exception e) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Invalid product ID: " + item.getProductId()
-                );
-            }
+        // 🔹 Product validation
+        ProductResponse product = productClient.getProduct(item.getProductId());
 
-            if (product == null) {
-                throw new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Product not found: " + item.getProductId()
-                );
-            }
-
-            totalAmount += product.getPrice() * item.getQuantity();
+        if (product == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
         }
+
+        // 🔥 STEP A: Check stock
+        boolean inStock = inventoryClient.checkStock(
+                item.getProductId(),
+                item.getQuantity()
+        );
+
+        if (!inStock) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Product out of stock"
+            );
+        }
+
+        // 🔥 STEP B: Reduce stock
+        inventoryClient.reduceStock(
+                item.getProductId(),
+                item.getQuantity()
+        );
+
+        // 🔹 Calculate price
+        totalAmount += product.getPrice() * item.getQuantity();
+    }
 
         // 🔥 STEP 3: Create order
         Order order = Order.builder()
