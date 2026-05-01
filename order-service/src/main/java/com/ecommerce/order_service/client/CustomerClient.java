@@ -11,3 +11,6 @@ public interface CustomerClient {
     @GetMapping("/customers/{id}")
     CustomerResponse getCustomer(@PathVariable String id);
 }
+
+
+

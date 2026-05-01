@@ -4,7 +4,10 @@ package com.ecommerce.customer_service.service;
 import com.ecommerce.customer_service.model.Customer;
 import com.ecommerce.customer_service.repository.CustomerRepository;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -26,4 +29,13 @@ public class CustomerService {
         return repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Customer not found"));
     }
+    
+    public Customer getByEmail(String email) {
+    return repository.findByEmail(email)
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Customer not found"
+            ));
+}
+    
 }

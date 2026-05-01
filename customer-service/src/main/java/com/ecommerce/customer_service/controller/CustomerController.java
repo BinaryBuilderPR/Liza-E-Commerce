@@ -29,4 +29,10 @@ public class CustomerController {
     public Customer getById(@PathVariable String id) {
         return service.getById(id);
     }
+
+
+    @GetMapping("/email/{email}")
+    public Customer getByEmail(@PathVariable String email) {
+        return service.getByEmail(email);
+    }
 }
