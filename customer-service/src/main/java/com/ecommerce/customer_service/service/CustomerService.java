@@ -8,6 +8,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.dao.DuplicateKeyException;
+
 
 import java.util.List;
 
@@ -16,9 +19,19 @@ import java.util.List;
 public class CustomerService {
 
     private final CustomerRepository repository;
+    private final BCryptPasswordEncoder passwordEncoder; 
 
     public Customer create(Customer customer) {
-        return repository.save(customer);
+
+        try {
+            customer.setPassword(passwordEncoder.encode(customer.getPassword()));
+            return repository.save(customer);
+        } catch (DuplicateKeyException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Email already exists"
+            );
+        }
     }
 
     public List<Customer> getAll() {
@@ -29,7 +42,7 @@ public class CustomerService {
         return repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Customer not found"));
     }
-    
+
     public Customer getByEmail(String email) {
     return repository.findByEmail(email)
             .orElseThrow(() -> new ResponseStatusException(
