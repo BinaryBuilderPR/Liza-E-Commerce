@@ -25,13 +25,21 @@ public class JwtFilter implements GlobalFilter {
     // 🔓 Public endpoints
     private static final List<String> PUBLIC_PATHS = List.of(
             "/auth/login",
-            "/auth/register"
+            "/auth/register",
+            "/customers" 
     );
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
 
         String path = exchange.getRequest().getURI().getPath();
+
+        
+        // 🚫 Block internal APIs
+            if (path.startsWith("/customers/email")) {
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                return exchange.getResponse().setComplete();
+        }
 
         // ✅ Allow public APIs
         if (isPublicPath(path)) {
