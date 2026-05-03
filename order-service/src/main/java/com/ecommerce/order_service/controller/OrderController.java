@@ -15,7 +15,10 @@ public class OrderController {
     private final OrderService service;
 
     @PostMapping
-    public Order placeOrder(@RequestBody OrderRequest request) {
-        return service.placeOrder(request);
+    public Order placeOrder(
+            @RequestBody OrderRequest request,
+            @RequestHeader("X-User") String email
+    ) {
+        return service.placeOrder(request, email);
     }
 }

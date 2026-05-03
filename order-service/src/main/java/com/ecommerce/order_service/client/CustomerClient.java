@@ -10,6 +10,9 @@ public interface CustomerClient {
 
     @GetMapping("/customers/{id}")
     CustomerResponse getCustomer(@PathVariable String id);
+
+    @GetMapping("/customers/email/{email}")
+    CustomerResponse getByEmail(@PathVariable String email);
 }
 
 

@@ -1,21 +1,15 @@
 import { useEffect, useState } from "react";
 
 function Dashboard() {
-  const [customers, setCustomers] = useState([]);
   const [products, setProducts] = useState([]);
-  const [customerId, setCustomerId] = useState("");
-  const [productId, setProductId] = useState("");
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState("");
 
   const token = localStorage.getItem("token");
 
+  // 🔥 Load products only (no customers needed)
   useEffect(() => {
-    fetch("http://localhost:8080/customers", {
-      headers: { Authorization: "Bearer " + token }
-    })
-      .then(res => res.json())
-      .then(setCustomers);
-
     fetch("http://localhost:8080/products", {
       headers: { Authorization: "Bearer " + token }
     })
@@ -23,7 +17,13 @@ function Dashboard() {
       .then(setProducts);
   }, []);
 
+  // 🔥 Place order (NO customerId now)
   const placeOrder = async () => {
+    if (!selectedProduct) {
+      setMessage("Please select a product");
+      return;
+    }
+
     const res = await fetch("http://localhost:8080/orders", {
       method: "POST",
       headers: {
@@ -31,46 +31,78 @@ function Dashboard() {
         Authorization: "Bearer " + token
       },
       body: JSON.stringify({
-        customerId,
-        items: [{ productId, quantity: 1 }]
+        items: [
+          {
+            productId: selectedProduct.id,
+            quantity: quantity
+          }
+        ]
       })
     });
 
     const data = await res.json();
-    setMessage("Order placed! ₹" + data.totalAmount);
+
+    if (res.ok) {
+      setMessage("✅ Order placed! ₹" + data.totalAmount);
+    } else {
+      setMessage("❌ " + data.message);
+    }
   };
 
   return (
-    <div style={{ padding: 20 }}>
-      <h2>Dashboard</h2>
+    <div style={{ padding: 20, fontFamily: "Arial" }}>
+      <h2>🛒 Dashboard</h2>
 
-      <div>
-        <label>Select Customer:</label>
-        <select onChange={(e) => setCustomerId(e.target.value)}>
-          <option>Select</option>
-          {customers.map(c => (
-            <option key={c.id} value={c.id}>
-              {c.name} ({c.email})
-            </option>
-          ))}
-        </select>
+      {/* 🔥 Product Cards */}
+      <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
+        {products.map(p => (
+          <div
+            key={p.id}
+            onClick={() => setSelectedProduct(p)}
+            style={{
+              border: selectedProduct?.id === p.id ? "2px solid green" : "1px solid gray",
+              borderRadius: 10,
+              padding: 15,
+              width: 200,
+              cursor: "pointer",
+              boxShadow: "2px 2px 10px rgba(0,0,0,0.1)"
+            }}
+          >
+            <h4>{p.name}</h4>
+            <p>₹{p.price}</p>
+            <p>Stock: {p.stock}</p>
+          </div>
+        ))}
       </div>
 
-      <div>
-        <label>Select Product:</label>
-        <select onChange={(e) => setProductId(e.target.value)}>
-          <option>Select</option>
-          {products.map(p => (
-            <option key={p.id} value={p.id}>
-              {p.name} - ₹{p.price}
-            </option>
-          ))}
-        </select>
+      {/* 🔥 Quantity */}
+      <div style={{ marginTop: 20 }}>
+        <label>Quantity: </label>
+        <input
+          type="number"
+          value={quantity}
+          min="1"
+          onChange={(e) => setQuantity(Number(e.target.value))}
+        />
       </div>
 
-      <button onClick={placeOrder}>Place Order</button>
+      {/* 🔥 Order Button */}
+      <button
+        onClick={placeOrder}
+        style={{
+          marginTop: 20,
+          padding: "10px 20px",
+          backgroundColor: "green",
+          color: "white",
+          border: "none",
+          borderRadius: 5
+        }}
+      >
+        Place Order
+      </button>
 
-      <p>{message}</p>
+      {/* 🔥 Message */}
+      <p style={{ marginTop: 20 }}>{message}</p>
     </div>
   );
 }

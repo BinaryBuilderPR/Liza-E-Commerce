@@ -24,11 +24,20 @@ public class OrderService {
     private final CustomerClient customerClient;
     private final InventoryClient inventoryClient;
 
-    public Order placeOrder(OrderRequest request) {
+    public Order placeOrder(OrderRequest request, String email) {
 
         // 🔥 STEP 1: Validate customer
-        CustomerResponse customer = customerClient.getCustomer(request.getCustomerId());
+        CustomerResponse customer;
 
+        try {
+            customer = customerClient.getByEmail(email);
+        } catch (Exception e) {
+            throw new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Customer not found"
+            );
+}
+        
         if (customer == null) {
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND,
