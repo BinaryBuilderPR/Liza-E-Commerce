@@ -23,16 +23,17 @@ public class ProductService {
 
     public Product getById(String id) {
         return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Product not found with id: " + id));
+                .orElseThrow(() -> new RuntimeException("Product not found"));
     }
 
-    public Product update(String id, Product updatedProduct) {
-        Product existing = getById(id);
+    public Product update(String id, Product updated) {
+        Product p = getById(id);
 
-        existing.setName(updatedProduct.getName());
-        existing.setPrice(updatedProduct.getPrice());
+        p.setName(updated.getName());
+        p.setPrice(updated.getPrice());
+        p.setStock(updated.getStock());
 
-        return repository.save(existing);
+        return repository.save(p);
     }
 
     public void delete(String id) {

@@ -31,6 +31,14 @@ public class InventoryService {
         return inventory.getQuantity() >= quantity;
     }
 
+        public Inventory getByProductId(String productId) {
+        return repository.findByProductId(productId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Inventory not found"
+                ));
+        }
+
     public void reduceStock(String productId, int quantity) {
 
         Inventory inventory = repository.findByProductId(productId)

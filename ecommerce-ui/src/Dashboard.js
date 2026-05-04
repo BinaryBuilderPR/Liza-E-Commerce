@@ -1,21 +1,40 @@
 import { useEffect, useState } from "react";
-
+import AddProduct from "./AddProduct";
 function Dashboard() {
   const [products, setProducts] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState("");
-
+  const [stockMap, setStockMap] = useState({});
   const token = localStorage.getItem("token");
 
   // 🔥 Load products only (no customers needed)
-  useEffect(() => {
-    fetch("http://localhost:8080/products", {
-      headers: { Authorization: "Bearer " + token }
-    })
-      .then(res => res.json())
-      .then(setProducts);
-  }, []);
+    useEffect(() => {
+      fetch("http://localhost:8080/products", {
+        headers: { Authorization: "Bearer " + token }
+      })
+        .then(res => res.json())
+        .then(async (productsData) => {
+          setProducts(productsData);
+
+          // 🔥 fetch stock for each product
+          const stockData = {};
+
+          for (let p of productsData) {
+            const res = await fetch(
+              `http://localhost:8080/inventory/${p.id}`,
+              {
+                headers: { Authorization: "Bearer " + token }
+              }
+            );
+
+            const data = await res.json();
+            stockData[p.id] = data.stock;
+          }
+
+          setStockMap(stockData);
+        });
+    }, []);
 
   // 🔥 Place order (NO customerId now)
   const placeOrder = async () => {
@@ -53,6 +72,7 @@ function Dashboard() {
     <div style={{ padding: 20, fontFamily: "Arial" }}>
       <h2>🛒 Dashboard</h2>
 
+      <AddProduct />
       {/* 🔥 Product Cards */}
       <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
         {products.map(p => (
@@ -70,7 +90,7 @@ function Dashboard() {
           >
             <h4>{p.name}</h4>
             <p>₹{p.price}</p>
-            <p>Stock: {p.stock}</p>
+            <p>Stock: {stockMap[p.id] ?? "..."}</p>
           </div>
         ))}
       </div>
@@ -103,6 +123,7 @@ function Dashboard() {
 
       {/* 🔥 Message */}
       <p style={{ marginTop: 20 }}>{message}</p>
+      
     </div>
   );
 }
