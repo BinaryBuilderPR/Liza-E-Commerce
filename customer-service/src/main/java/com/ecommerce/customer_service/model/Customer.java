@@ -20,4 +20,5 @@ public class Customer {
     @Indexed(unique = true)
     private String email;
     private String password;
+    private String role; // e.g., "CUSTOMER" 
 }

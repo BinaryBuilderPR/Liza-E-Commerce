@@ -18,7 +18,7 @@ public class AuthController {
     public Map<String, String> login(@RequestBody Map<String, String> request) {
 
         String token = service.login(
-                request.get("username"),
+                request.get("email"),
                 request.get("password")
         );
 

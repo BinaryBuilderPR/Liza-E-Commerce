@@ -1,9 +1,7 @@
 package com.ecommerce.order_service.service;
 
-
-import com.ecommerce.order_service.client.ProductClient;
 import com.ecommerce.order_service.client.CustomerClient;
-import com.ecommerce.order_service.client.InventoryClient;
+import com.ecommerce.order_service.client.ProductClient;
 import com.ecommerce.order_service.dto.CustomerResponse;
 import com.ecommerce.order_service.dto.OrderRequest;
 import com.ecommerce.order_service.dto.ProductResponse;
@@ -12,82 +10,46 @@ import com.ecommerce.order_service.model.OrderItem;
 import com.ecommerce.order_service.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class OrderService {
 
     private final OrderRepository repository;
-    private final ProductClient productClient;
     private final CustomerClient customerClient;
-    private final InventoryClient inventoryClient;
+    private final ProductClient productClient;
 
     public Order placeOrder(OrderRequest request, String email) {
 
-        // 🔥 STEP 1: Validate customer
-        CustomerResponse customer;
+        // ✅ 1. Fetch customer using email
+        CustomerResponse customer = customerClient.getByEmail(email);
 
-        try {
-            customer = customerClient.getByEmail(email);
-        } catch (Exception e) {
-            throw new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Customer not found"
-            );
-}
-        
-        if (customer == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Customer not found"
-            );
-        }
-
-        // 🔥 STEP 2: Validate products + calculate total
         double totalAmount = 0;
 
+        // ✅ 2. Loop through items and calculate total
         for (OrderItem item : request.getItems()) {
 
-        // 🔹 Product validation
-        ProductResponse product = productClient.getProduct(item.getProductId());
+            ProductResponse product = productClient.getProduct(item.getProductId());
 
-        if (product == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
+            // 🔥 Validate stock
+            if (product.getStock() < item.getQuantity()) {
+                throw new RuntimeException("Not enough stock for product: " + product.getName());
+            }
+
+            totalAmount += product.getPrice() * item.getQuantity();
         }
 
-        // 🔥 STEP A: Check stock
-        boolean inStock = inventoryClient.checkStock(
-                item.getProductId(),
-                item.getQuantity()
-        );
-
-        if (!inStock) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Product out of stock"
-            );
-        }
-
-        // 🔥 STEP B: Reduce stock
-        inventoryClient.reduceStock(
-                item.getProductId(),
-                item.getQuantity()
-        );
-
-        // 🔹 Calculate price
-        totalAmount += product.getPrice() * item.getQuantity();
-    }
-
-        // 🔥 STEP 3: Create order
+        // ✅ 3. Create Order
         Order order = Order.builder()
-                .customerId(request.getCustomerId())
+                .customerId(customer.getId())
                 .items(request.getItems())
                 .totalAmount(totalAmount)
-                .status("CREATED")
+                .status("PLACED")
                 .build();
 
+        // ✅ 4. Save in DB
         return repository.save(order);
     }
 }

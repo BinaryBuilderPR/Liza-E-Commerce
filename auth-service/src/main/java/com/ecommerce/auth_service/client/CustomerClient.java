@@ -7,6 +7,10 @@ import org.springframework.web.bind.annotation.*;
 @FeignClient(name = "customer-service", url = "http://localhost:8082")
 public interface CustomerClient {
 
-    @GetMapping("/customers/email/{email}")
-    CustomerResponse getByEmail(@PathVariable String email);
+        @GetMapping("/customers/email")
+        CustomerResponse getByEmail(
+                @RequestParam("email") String email,
+                @RequestHeader("X-Internal-Call") String internal
+        );
+
 }

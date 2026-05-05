@@ -1,8 +1,13 @@
 package com.ecommerce.product_service.controller;
 
+import com.ecommerce.product_service.client.OrderClient;
+// import com.ecommerce.product_service.client.OrderRequest;
 import com.ecommerce.product_service.model.*;
 import com.ecommerce.product_service.repository.*;
+import com.ecommerce.product_service.dto.OrderRequest;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -14,7 +19,8 @@ public class CartController {
 
     private final CartRepository cartRepository;
     private final ProductRepository productRepository;
-
+    @Autowired
+    private OrderClient orderClient;
     // ✅ ADD TO CART (USER BASED)
     @PostMapping
     public String addToCart(@RequestParam String userId,
@@ -76,8 +82,20 @@ public class CartController {
             return "Cart is empty";
         }
 
+        // ✅ CREATE ORDER REQUEST
+        OrderRequest orderRequest = OrderRequest.builder()
+                .userId(userId)
+                .items(cartItems)
+                .build();
+
+        // ✅ CALL ORDER SERVICE
+        orderClient.createOrder(orderRequest);
+
+        // ✅ CLEAR CART
         cartRepository.deleteAll(cartItems);
 
         return "Order placed successfully";
     }
+
+
 }

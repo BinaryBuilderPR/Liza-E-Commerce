@@ -23,7 +23,7 @@ public class AuthService {
         CustomerResponse customer;
 
         try {
-            customer = customerClient.getByEmail(username);
+            customer = customerClient.getByEmail(username, "true");
         } catch (FeignException.NotFound e) {
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND,
@@ -44,6 +44,9 @@ public class AuthService {
             );
         }
 
-        return jwtUtil.generateToken(customer.getEmail());
+        return jwtUtil.generateToken(
+        customer.getEmail(),
+        customer.getRole()
+        );
     }
 }

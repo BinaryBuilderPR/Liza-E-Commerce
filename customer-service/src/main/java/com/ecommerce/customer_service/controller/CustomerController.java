@@ -31,8 +31,15 @@ public class CustomerController {
     }
 
 
-    @GetMapping("/email/{email}")
-    public Customer getByEmail(@PathVariable String email) {
+    @GetMapping("/email")
+    public Customer getByEmail(
+            @RequestParam String email,
+            @RequestHeader(value = "X-Internal-Call", required = false) String internal
+    ) {
+        if (!"true".equals(internal)) {
+            throw new RuntimeException("Forbidden - Internal API only");
+        }
+
         return service.getByEmail(email);
     }
 }
