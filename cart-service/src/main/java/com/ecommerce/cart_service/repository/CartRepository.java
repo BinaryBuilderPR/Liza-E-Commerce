@@ -1,0 +1,14 @@
+package com.ecommerce.cart_service.repository;
+
+import com.ecommerce.cart_service.model.CartItem;
+import org.springframework.data.mongodb.repository.MongoRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface CartRepository extends MongoRepository<CartItem, String> {
+
+    List<CartItem> findByUserId(String userId);
+
+    Optional<CartItem> findByUserIdAndProductId(String userId, String productId);
+}

@@ -1,5 +1,6 @@
 package com.ecommerce.product_service.controller;
 
+import com.ecommerce.product_service.dto.ProductRequest;
 import com.ecommerce.product_service.model.Product;
 import com.ecommerce.product_service.service.ProductService;
 import lombok.RequiredArgsConstructor;
@@ -16,8 +17,14 @@ public class ProductController {
 
     // Create Product
     @PostMapping
-    public Product create(@RequestBody Product product) {
-        return service.create(product);
+    public Product create(
+            @RequestBody ProductRequest request,
+            @RequestHeader("X-User-Role") String role
+    ) {
+        if (!"ADMIN".equals(role)) {
+            throw new RuntimeException("Access denied: ADMIN only");
+        }
+        return service.create(request);
     }
 
     // Get All Products
@@ -34,13 +41,27 @@ public class ProductController {
 
     // Update Product
     @PutMapping("/{id}")
-    public Product update(@PathVariable String id, @RequestBody Product product) {
-        return service.update(id, product);
+    public Product update(
+            @PathVariable String id,
+            @RequestBody ProductRequest request,
+            @RequestHeader("X-User-Role") String role
+    ) {
+        if (!"ADMIN".equals(role)) {
+            throw new RuntimeException("Access denied: ADMIN only");
+        }
+        return service.update(id, request);
     }
 
     // Delete Product
     @DeleteMapping("/{id}")
-    public String delete(@PathVariable String id) {
+    public String delete(
+            @PathVariable String id,
+            @RequestHeader("X-User-Role") String role
+    ) {
+        if (!"ADMIN".equals(role)) {
+            throw new RuntimeException("Access denied: ADMIN only");
+        }
+
         service.delete(id);
         return "Product deleted successfully";
     }

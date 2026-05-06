@@ -13,6 +13,30 @@ public class InventoryService {
 
     private final InventoryRepository repository;
 
+    public Inventory saveOrUpdate(Inventory request) {
+        if (request.getProductId() == null || request.getProductId().isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Product id is required"
+            );
+        }
+
+        if (request.getQuantity() < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Quantity cannot be negative"
+            );
+        }
+
+        Inventory inventory = repository.findByProductId(request.getProductId())
+                .orElse(Inventory.builder()
+                        .productId(request.getProductId())
+                        .build());
+
+        inventory.setQuantity(request.getQuantity());
+        return repository.save(inventory);
+    }
+
     public boolean isInStock(String productId, int quantity) {
 
         Inventory inventory = repository.findByProductId(productId)
@@ -63,5 +87,15 @@ public class InventoryService {
 
         inventory.setQuantity(inventory.getQuantity() - quantity);
         repository.save(inventory);
+    }
+
+    public void deleteByProductId(String productId) {
+        Inventory inventory = repository.findByProductId(productId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Inventory not found"
+                ));
+
+        repository.delete(inventory);
     }
 }

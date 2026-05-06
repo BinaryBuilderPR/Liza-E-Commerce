@@ -11,8 +11,11 @@ public interface CustomerClient {
     @GetMapping("/customers/{id}")
     CustomerResponse getCustomer(@PathVariable String id);
 
-    @GetMapping("/customers/email/{email}")
-    CustomerResponse getByEmail(@PathVariable String email);
+    @GetMapping("/customers/email")
+    CustomerResponse getByEmail(
+            @RequestParam("email") String email,
+            @RequestHeader("X-Internal-Call") String internal
+    );
 }
 
 

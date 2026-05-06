@@ -6,6 +6,7 @@ import io.jsonwebtoken.security.Keys;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
@@ -17,12 +18,12 @@ import java.util.List;
 @Component
 public class JwtFilter implements GlobalFilter {
 
-    // 🔐 Hardcoded secret (OK for now)
+    // 🔐 Secret key (same as Auth Service)
     private final Key key = Keys.hmacShaKeyFor(
             "mysecretkeymysecretkeymysecretkey".getBytes()
     );
 
-    // 🔓 Public endpoints
+    // 🔓 Public APIs
     private static final List<String> PUBLIC_PATHS = List.of(
             "/auth/login",
             "/auth/register",
@@ -33,16 +34,24 @@ public class JwtFilter implements GlobalFilter {
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
 
         String path = exchange.getRequest().getURI().getPath();
+        HttpMethod method = exchange.getRequest().getMethod();
 
-        
-        // 🚫 Block internal APIs
-            if (path.startsWith("/customers/email")) {
-                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
-                return exchange.getResponse().setComplete();
+        if (HttpMethod.OPTIONS.equals(method)) {
+            return chain.filter(exchange);
+        }
+
+        // 🔒 Protect internal APIs (Customer email lookup)
+        String internalHeader = exchange.getRequest()
+                .getHeaders()
+                .getFirst("X-Internal-Call");
+
+        if (path.startsWith("/customers/email") && !"true".equals(internalHeader)) {
+            exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+            return exchange.getResponse().setComplete();
         }
 
         // ✅ Allow public APIs
-        if (isPublicPath(path)) {
+        if (isPublicRequest(path, method)) {
             return chain.filter(exchange);
         }
 
@@ -51,7 +60,7 @@ public class JwtFilter implements GlobalFilter {
                 .getHeaders()
                 .getFirst(HttpHeaders.AUTHORIZATION);
 
-        // ❌ Invalid header
+        // ❌ Invalid or missing token
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             return unauthorized(exchange);
         }
@@ -59,18 +68,23 @@ public class JwtFilter implements GlobalFilter {
         String token = authHeader.substring(7);
 
         try {
-            // 🔍 Validate token
+            // 🔍 Parse & validate JWT
             Claims claims = Jwts.parserBuilder()
                     .setSigningKey(key)
                     .build()
                     .parseClaimsJws(token)
                     .getBody();
 
-            // 🔥 Pass user info forward (optional but useful)
-            String username = claims.getSubject();
+            // 🔥 Extract user info
+            String email = claims.getSubject();
+            String role = claims.get("role", String.class);
 
+            // 🚀 Inject headers to downstream services
             ServerWebExchange mutatedExchange = exchange.mutate()
-                    .request(builder -> builder.header("X-User", username))
+                    .request(builder -> builder
+                            .header("X-User-Email", email)
+                            .header("X-User-Role", role != null ? role : "USER")
+                    )
                     .build();
 
             return chain.filter(mutatedExchange);
@@ -80,9 +94,13 @@ public class JwtFilter implements GlobalFilter {
         }
     }
 
-    // ✅ Safe public path check
-    private boolean isPublicPath(String path) {
-        return PUBLIC_PATHS.stream().anyMatch(path::startsWith);
+    // ✅ Check public paths
+    private boolean isPublicRequest(String path, HttpMethod method) {
+        if (PUBLIC_PATHS.stream().anyMatch(path::startsWith)) {
+            return true;
+        }
+
+        return HttpMethod.GET.equals(method) && path.startsWith("/products");
     }
 
     // ❌ Unauthorized response

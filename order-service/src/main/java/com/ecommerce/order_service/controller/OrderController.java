@@ -17,7 +17,7 @@ public class OrderController {
     @PostMapping
     public Order placeOrder(
             @RequestBody OrderRequest request,
-            @RequestHeader("X-User") String email
+            @RequestHeader("X-User-Email") String email
     ) {
         return service.placeOrder(request, email);
     }

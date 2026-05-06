@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function AddProduct() {
+function AddProduct({ onProductAdded }) {
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [stock, setStock] = useState("");
@@ -9,7 +9,7 @@ function AddProduct() {
   const token = localStorage.getItem("token");
 
   const addProduct = async () => {
-    const res = await fetch("http://localhost:8080/products", {
+    const productRes = await fetch("http://localhost:8080/products", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -22,16 +22,18 @@ function AddProduct() {
       })
     });
 
-    const data = await res.json();
+    const product = await productRes.json();
 
-    if (res.ok) {
-      setMessage("✅ Product added!");
-      setName("");
-      setPrice("");
-      setStock("");
-    } else {
-      setMessage("❌ " + data.message);
+    if (!productRes.ok) {
+      setMessage(product.message || "Product could not be added");
+      return;
     }
+
+    setMessage("Product added");
+    setName("");
+    setPrice("");
+    setStock("");
+    onProductAdded?.();
   };
 
   return (

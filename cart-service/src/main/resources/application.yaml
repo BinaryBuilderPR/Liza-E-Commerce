@@ -1,0 +1,12 @@
+server:
+  port: 8086
+  error:
+    include-message: always
+
+spring:
+  application:
+    name: cart-service
+
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/cart_db
